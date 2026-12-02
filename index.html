@@ -111,7 +111,7 @@ const rdEl=document.getElementById('rd');if(rdEl)rdEl.textContent=D.reportDate;
 const $=s=>document.querySelector(s);
 const CC={A:'#2563eb',B:'#7c3aed',C:'#c2410c',D:'#0f766e'},CN={A:'A – Sent out reduction',B:'B – Sold out increased',C:'C – Vigilance',D:'D – Pilfer proof'};
 const PAL=['#2563eb','#7c3aed','#db2777','#ea580c','#ca8a04','#16a34a','#0d9488','#0891b2','#4f46e5','#c026d3','#e11d48','#65a30d'];
-const MON=['Apr-26','May-26','Jun-26','Jul-26','Aug-26'],YR=['2023-24','2024-25','2025-26','2026-27'],YC=['#9aa0b8','#c026d3','#f97316','#2563eb'];
+const MON=D.months||['Apr-26','May-26','Jun-26','Jul-26','Aug-26'],LM=MON.length-1,LAB=MON[LM],PLAB=LAB.slice(0,4)+(+LAB.slice(4)-1),MS=MON.map(m=>m.slice(0,3)),YR=['2023-24','2024-25','2025-26','2026-27'],YC=['#9aa0b8','#c026d3','#f97316','#2563eb'];
 let ROWS=[],circ='ALL',cat='ALL',q='',dv='ALL',sv='ALL',bd='ALL',lt='ALL',sk='p',asc=true,DL=null;
 const E=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const col=p=>p==null?'var(--mut)':p<.5?'var(--bad)':p<.8?'var(--warn)':'var(--good)';
@@ -126,7 +126,7 @@ const avg=(S,A)=>{let s=0,n=0;for(const ai of A){const r=act(ai,S);if(r.t>0){s+=
 const sp=(i,A)=>{let s=0,n=0;for(const ai of A)if(D.T[ai][i]>0){s+=Math.min(D.A[ai][i]/D.T[ai][i],1);n++}return n?s/n:null};
 const bar=(p,c)=>`<div class="t"><i style="width:${p==null?0:Math.min(p,1)*100}%;background:${c||col(p)}"></i></div>`;
 const L=(i,m,y)=>D.L[i][m]?D.L[i][m][y]:null;
-const dl=i=>{const a=L(i,4,3),b=L(i,4,2);return a!=null&&b!=null?a-b:null};
+const dl=i=>{const a=L(i,LM,3),b=L(i,LM,2);return a!=null&&b!=null?a-b:null};
 const lavg=(S,m,y)=>{const v=S.map(i=>L(i,m,y)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
 function line(series,W=520,H=170){
  const vs=series.flatMap(s=>s.v).filter(x=>x!=null);if(!vs.length)return '<div class="kl">No loss data</div>';
@@ -158,15 +158,15 @@ function render(){fill();
  
  $('#at').innerHTML='<thead><tr><th>Activity</th><th>Target</th><th>Cumulative</th><th>%</th><th style="width:130px"></th></tr></thead><tbody>'+A.map(ai=>{const r=act(ai,S),c=D.acts[ai].cat;return `<tr><td class="an"><span class="tag" style="--gc:${CC[c]}">${c}</span>${E(D.acts[ai].name)}</td><td class="num">${f(r.t)}</td><td class="num">${f(r.a)}</td><td class="num" style="color:${col(r.p)};font-weight:700">${pc(r.p)}</td><td>${bar(r.p,CC[c])}</td></tr>`}).join('')+'</tbody>';
  
- let rows=S.map(i=>({i,n:D.sdn[i].name,p:sp(i,A),A:sp(i,aI('A')),B:sp(i,aI('B')),C:sp(i,aI('C')),D:sp(i,aI('D')),l:L(i,4,3),d:dl(i)}));
+ let rows=S.map(i=>({i,n:D.sdn[i].name,p:sp(i,A),A:sp(i,aI('A')),B:sp(i,aI('B')),C:sp(i,aI('C')),D:sp(i,aI('D')),l:L(i,LM,3),d:dl(i)}));
  rows=rows.filter(x=>(!q||(x.n+D.sdn[x.i].div).toLowerCase().includes(q))&&(dv==='ALL'||D.sdn[x.i].div===dv)&&(bd==='ALL'||(bd==='L'?x.p<.5:bd==='M'?x.p>=.5&&x.p<.8:x.p>=.8))&&(lt==='ALL'||(x.d!=null&&(lt==='U'?x.d>0:lt==='R'?x.d>5:x.d<0))));
  rows.sort((a,b)=>{const u=a[sk],v=b[sk];if(u==null)return 1;if(v==null)return -1;return(typeof u==='string'?u.localeCompare(v):u-v)*(asc?1:-1)});
  const h=(k,t)=>`<th data-s="${k}">${t}${sk===k?(asc?' ▲':' ▼'):''}</th>`,mc=p=>`<span class="mini"><i style="width:${p==null?0:p*100}%;background:${col(p)}"></i></span>${pc(p)}`;
- $('#st').innerHTML='<thead><tr>'+h('n','Subdivision')+'<th>Circle</th><th>Division</th>'+h('p','Avg %')+h('A','A')+h('B','B')+h('C','C')+h('D','D')+h('l','Loss Aug-26')+h('d','vs Aug-25')+'</tr></thead><tbody>'+rows.map(x=>{const s=D.sdn[x.i];return `<tr data-i="${x.i}"><td><b>${E(s.name)}</b></td><td>${s.circle}</td><td>${E(s.div)}</td><td><span class="pill" style="background:${col(x.p)}">${pc(x.p)}</span></td><td>${mc(x.A)}</td><td>${mc(x.B)}</td><td>${mc(x.C)}</td><td>${mc(x.D)}</td><td>${lf(x.l)}</td><td style="color:${x.d==null?'var(--mut)':x.d>0?'var(--bad)':'var(--good)'};font-weight:700">${x.d==null?'–':(x.d>0?'▲ +':'▼ ')+x.d.toFixed(1)}</td></tr>`}).join('')+'</tbody>';
+ $('#st').innerHTML='<thead><tr>'+h('n','Subdivision')+'<th>Circle</th><th>Division</th>'+h('p','Avg %')+h('A','A')+h('B','B')+h('C','C')+h('D','D')+h('l','Loss '+LAB)+h('d','vs '+PLAB)+'</tr></thead><tbody>'+rows.map(x=>{const s=D.sdn[x.i];return `<tr data-i="${x.i}"><td><b>${E(s.name)}</b></td><td>${s.circle}</td><td>${E(s.div)}</td><td><span class="pill" style="background:${col(x.p)}">${pc(x.p)}</span></td><td>${mc(x.A)}</td><td>${mc(x.B)}</td><td>${mc(x.C)}</td><td>${mc(x.D)}</td><td>${lf(x.l)}</td><td style="color:${x.d==null?'var(--mut)':x.d>0?'var(--bad)':'var(--good)'};font-weight:700">${x.d==null?'–':(x.d>0?'▲ +':'▼ ')+x.d.toFixed(1)}</td></tr>`}).join('')+'</tbody>';
 ROWS=rows;lossTbl(rows);
 }
 function lossTbl(rows){
- const mo=['Apr','May','Jun','Jul','Aug'],av=(i,y)=>{const v=mo.map((m,k)=>L(i,k,y)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+ const mo=MS,av=(i,y)=>{const v=mo.map((m,k)=>L(i,k,y)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
  $('#lt').innerHTML='<thead><tr><th>Subdivision</th><th>Circle</th>'+mo.map(m=>`<th>${m}-26</th>`).join('')+'</tr></thead><tbody>'+rows.map(x=>{const i=x.i,s=D.sdn[i];return `<tr data-i="${i}"><td><b>${E(s.name)}</b></td><td>${s.circle}</td>${mo.map((m,k)=>`<td class="num">${lf(L(i,k,3))}</td>`).join('')}</tr>`}).join('')+'</tbody>';
 }
 function open_(i){
@@ -174,8 +174,8 @@ function open_(i){
  for(const k of ['A','B','C','D']){body+=`<tr class="gh" style="--gc:${CC[k]}"><td colspan="4">${CN[k]} · ${pc(sp(i,aI(k)))}</td></tr>`;
   for(const ai of aI(k)){const t=D.T[ai][i],a=D.A[ai][i],r=t>0?a/t:null;body+=`<tr><td class="an">${E(D.acts[ai].name)}</td><td class="num">${f(t)}</td><td class="num">${f(a)}</td><td class="num" style="color:${col(r)};font-weight:700">${r==null?'–':(r*100).toFixed(0)+'%'}</td></tr>`}}
  const lt=MON.map((m,k)=>{const a=L(i,k,2),b=L(i,k,3),d=a!=null&&b!=null?b-a:null;return `<tr><td>${m.slice(0,3)}</td><td class="num">${lf(a)}</td><td class="num" style="font-weight:700">${lf(b)}</td><td class="num" style="color:${d==null?'var(--mut)':d>0?'var(--bad)':'var(--good)'};font-weight:700">${d==null?'–':(d>0?'▲ +':'▼ ')+d.toFixed(1)}</td></tr>`}).join('');
- $('#pn').innerHTML=`<div class="ph"><div><h3>${E(s.name)}</h3><p>${s.circle} · ${E(s.div)} · code ${s.code}</p><p>Avg achievement <b>${pc(p)}</b> · Loss Aug-26 <b>${lf(L(i,4,3))}</b>${d==null?'':' ('+(d>0?'▲ +':'▼ ')+d.toFixed(1)+' pp vs Aug-25)'}</p></div><div style="display:flex;gap:6px;align-items:flex-start">${DL?'<button class="btn" id="dsx">⬇ Excel</button>':''}<button class="x" id="cl">✕</button></div></div>
- <div class="c s5"><h2><b style="background:#f97316">%</b>% Loss – Previous year (Apr-25 to Aug-25) vs Current year (Apr-26 to Aug-26)</h2>${line([2,3].map(k=>({n:YR[k]+(k===2?' (previous year)':' (current year)'),c:YC[k],w:k===3?3:2,v:MON.map((m,j)=>L(i,j,k))})))}
+ $('#pn').innerHTML=`<div class="ph"><div><h3>${E(s.name)}</h3><p>${s.circle} · ${E(s.div)} · code ${s.code}</p><p>Avg achievement <b>${pc(p)}</b> · Loss ${LAB} <b>${lf(L(i,LM,3))}</b>${d==null?'':' ('+(d>0?'▲ +':'▼ ')+d.toFixed(1)+' pp vs '+PLAB+')'}</p></div><div style="display:flex;gap:6px;align-items:flex-start">${DL?'<button class="btn" id="dsx">⬇ Excel</button>':''}<button class="x" id="cl">✕</button></div></div>
+ <div class="c s5"><h2><b style="background:#f97316">%</b>% Loss – Previous year (${MS[0]}-25 to ${PLAB}) vs Current year (${MON[0]} to ${LAB})</h2>${line([2,3].map(k=>({n:YR[k]+(k===2?' (previous year)':' (current year)'),c:YC[k],w:k===3?3:2,v:MON.map((m,j)=>L(i,j,k))})))}
  <div class="sc" style="margin-top:10px;max-height:none"><table><thead><tr><th>Month</th><th>Previous year 2025-26</th><th>Current year 2026-27</th><th>Change (pp)</th></tr></thead><tbody>${lt}</tbody></table></div></div>
  <div class="c s3"><h2><b style="background:#7c3aed">✓</b>Activity target vs cumulative achievement</h2><div class="sc" style="max-height:none"><table><thead><tr><th>Activity</th><th>Target</th><th>Cumulative</th><th>%</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
  $('#md').hidden=false;$('#pn').scrollTop=0;$('#cl').onclick=close_;if($('#dsx'))$('#dsx').onclick=()=>xl([i],E(s.name));
@@ -187,26 +187,26 @@ async function xl(S,tag){
  const wb=XLSX.utils.book_new(),A=aI('ALL'),pp=v=>v==null?'':+(v*100).toFixed(1);
  XLSX.utils.book_append_sheet(wb,sheet([['Circle','Avg achievement %']].concat(D.circles.map(c=>[c.n,pp(avg(S.filter(i=>D.sdn[i].circle===c.c),A))]))),'Circle-wise');
  XLSX.utils.book_append_sheet(wb,sheet([['Cat','Activity','Target','Cumulative','Achievement %']].concat(A.map(ai=>{const r=act(ai,S);return[D.acts[ai].cat,D.acts[ai].name,r.t,r.a,pp(r.p)]}))),'Activity-wise');
- XLSX.utils.book_append_sheet(wb,sheet([['Code','Subdivision','Circle','Division','Avg %','A %','B %','C %','D %','Loss Aug-26 %','Loss Aug-25 %','Change (pp)']].concat(S.map(i=>{const s=D.sdn[i];return[s.code,s.name,s.circle,s.div,pp(sp(i,A)),pp(sp(i,aI('A'))),pp(sp(i,aI('B'))),pp(sp(i,aI('C'))),pp(sp(i,aI('D'))),L(i,4,3)??'',L(i,4,2)??'',dl(i)==null?'':+dl(i).toFixed(2)]}))),'Subdivision-wise');
+ XLSX.utils.book_append_sheet(wb,sheet([['Code','Subdivision','Circle','Division','Avg %','A %','B %','C %','D %','Loss '+LAB+' %','Loss '+PLAB+' %','Change (pp)']].concat(S.map(i=>{const s=D.sdn[i];return[s.code,s.name,s.circle,s.div,pp(sp(i,A)),pp(sp(i,aI('A'))),pp(sp(i,aI('B'))),pp(sp(i,aI('C'))),pp(sp(i,aI('D'))),L(i,LM,3)??'',L(i,LM,2)??'',dl(i)==null?'':+dl(i).toFixed(2)]}))),'Subdivision-wise');
  const det=[['Code','Subdivision','Circle','Division','Cat','Activity','Target','Cumulative','Achievement %']];
  S.forEach(i=>{const s=D.sdn[i];A.forEach(ai=>{const t=D.T[ai][i],a=D.A[ai][i];det.push([s.code,s.name,s.circle,s.div,D.acts[ai].cat,D.acts[ai].name,t,a,t>0?+(a/t*100).toFixed(1):''])})});
  XLSX.utils.book_append_sheet(wb,sheet(det),'Subdivision x Activity');
  const ls=[['Code','Subdivision','Circle','Division','Month'].concat(YR.map(y=>'% Loss '+y))];
  S.forEach(i=>{const s=D.sdn[i];MON.forEach((m,k)=>ls.push([s.code,s.name,s.circle,s.div,m].concat([0,1,2,3].map(y=>L(i,k,y)??''))))});
- XLSX.utils.book_append_sheet(wb,sheet(ls),'% Loss Apr-Aug');
- const mo=['Apr','May','Jun','Jul','Aug'],ay=(i,y)=>{const v=mo.map((m,k)=>L(i,k,y)).filter(x=>x!=null);return v.length?+(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2):''},df=(a,b)=>a!==''&&a!=null&&b!==''&&b!=null?+(b-a).toFixed(2):'';
- const lv=[['Code','Subdivision','Circle','Division'].concat(['Apr','May','Jun','Jul','Aug','Avg'].flatMap(m=>[m+' 2025-26 %',m+' 2026-27 %','Change (pp)']))];
+ XLSX.utils.book_append_sheet(wb,sheet(ls),'% Loss '+MS[0]+'-'+MS[LM]);
+ const mo=MS,ay=(i,y)=>{const v=mo.map((m,k)=>L(i,k,y)).filter(x=>x!=null);return v.length?+(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2):''},df=(a,b)=>a!==''&&a!=null&&b!==''&&b!=null?+(b-a).toFixed(2):'';
+ const lv=[['Code','Subdivision','Circle','Division'].concat(MS.concat(['Avg']).flatMap(m=>[m+' 2025-26 %',m+' 2026-27 %','Change (pp)']))];
  S.forEach(i=>{const s=D.sdn[i],r=[s.code,s.name,s.circle,s.div];mo.forEach((m,k)=>{const a=L(i,k,2),b=L(i,k,3);r.push(a??'',b??'',df(a,b))});const a=ay(i,2),b=ay(i,3);r.push(a,b,df(a,b));lv.push(r)});
  XLSX.utils.book_append_sheet(wb,sheet(lv),'Loss LY vs CY');
  try{await DL.save({filename:'PGVCL_Loss_Reduction_'+(tag||(circ==='ALL'?'All':circ)).replace(/[^\w-]+/g,'_')+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(e){}
 }
 async function xs(k){
  if(!DL||typeof XLSX==='undefined')return;
- const S=sI(),A=aI(),pp=v=>v==null?'':+(v*100).toFixed(1),wb=XLSX.utils.book_new(),mo=['Apr','May','Jun','Jul','Aug'];let nm;
+ const S=sI(),A=aI(),pp=v=>v==null?'':+(v*100).toFixed(1),wb=XLSX.utils.book_new(),mo=MS;let nm;
  const ay=(i,y)=>{const v=mo.map((m,j)=>L(i,j,y)).filter(x=>x!=null);return v.length?+(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2):''};
  if(k==='3'){nm='Activity_wise';XLSX.utils.book_append_sheet(wb,sheet([['Cat','Activity','Target','Cumulative','Achievement %']].concat(A.map(ai=>{const r=act(ai,S);return[D.acts[ai].cat,D.acts[ai].name,r.t,r.a,pp(r.p)]}))),'Activity-wise')}
  else if(k==='4'){nm='Subdivision_wise';const R=ROWS.map(x=>x.i);
-  XLSX.utils.book_append_sheet(wb,sheet([['Code','Subdivision','Circle','Division','Avg %','A %','B %','C %','D %','Loss Aug-26 %','Loss Aug-25 %','Change (pp)']].concat(R.map(i=>{const s=D.sdn[i];return[s.code,s.name,s.circle,s.div,pp(sp(i,A)),pp(sp(i,aI('A'))),pp(sp(i,aI('B'))),pp(sp(i,aI('C'))),pp(sp(i,aI('D'))),L(i,4,3)??'',L(i,4,2)??'',dl(i)==null?'':+dl(i).toFixed(2)]}))),'Subdivision-wise');
+  XLSX.utils.book_append_sheet(wb,sheet([['Code','Subdivision','Circle','Division','Avg %','A %','B %','C %','D %','Loss '+LAB+' %','Loss '+PLAB+' %','Change (pp)']].concat(R.map(i=>{const s=D.sdn[i];return[s.code,s.name,s.circle,s.div,pp(sp(i,A)),pp(sp(i,aI('A'))),pp(sp(i,aI('B'))),pp(sp(i,aI('C'))),pp(sp(i,aI('D'))),L(i,LM,3)??'',L(i,LM,2)??'',dl(i)==null?'':+dl(i).toFixed(2)]}))),'Subdivision-wise');
   const det=[['Code','Subdivision','Circle','Division','Cat','Activity','Target','Cumulative','Achievement %']];
   R.forEach(i=>{const s=D.sdn[i];A.forEach(ai=>{const t=D.T[ai][i],a=D.A[ai][i];det.push([s.code,s.name,s.circle,s.div,D.acts[ai].cat,D.acts[ai].name,t,a,t>0?+(a/t*100).toFixed(1):''])})});
   XLSX.utils.book_append_sheet(wb,sheet(det),'Subdivision x Activity')}
